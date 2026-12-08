@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- The 1200x630 share image: the page's own logo and hero illustration
+     (copied out of ../../index.html at load time, so it never drifts),
+     frozen at its finished state. Render with:
+     DPR=1 node render.mjs comp-eject-app/tools/shots/og.html 1200 630 og.png -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>og</title>
+<script>window.ready = false;</script>
+</head>
+<body>
+<div class="og">
+    <div class="og-head">
+        <img class="mark" src="../../images/logo.svg" alt="" width="96" height="96">
+        <div>
+            <div class="og-name">COMP EJECT</div>
+            <div class="og-tag">Pull comps into their own After Effects project, with copies of every file they use</div>
+        </div>
+    </div>
+    <div id="slot"></div>
+</div>
+<script>
+(async () => {
+    const html = await (await fetch("../../index.html")).text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    for (const s of doc.querySelectorAll("style")) document.head.appendChild(s.cloneNode(true));
+    const extra = document.createElement("style");
+    extra.textContent = `
+        html, body { width: 1200px; height: 630px; overflow: hidden; }
+        body { background: radial-gradient(ellipse 80% 70% at 50% 100%, rgba(255, 138, 91, 0.10), transparent 70%), #1E2024; }
+        .og { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 630px; padding-bottom: 6px; }
+        .og-head { display: flex; align-items: center; gap: 22px; }
+        .og-head .mark { width: 76px; height: 76px; }
+        .og-name { font-size: 34px; font-weight: 700; letter-spacing: 0.3em; color: #FFF; line-height: 1.15; }
+        .og-tag { margin-top: 4px; font-size: 19px; color: #B4B9C1; }
+        #slot { margin-top: 30px; }
+        .hero-media { margin: 0; width: 900px; }
+        .illo { grid-template-columns: 1fr 120px 1fr; font-size: 14px; }
+        .illo-toggle { display: none; }
+    `;
+    document.head.appendChild(extra);
+    const media = doc.querySelector(".hero-media");
+    document.getElementById("slot").appendChild(document.importNode(media, true));
+    const js = document.createElement("script");
+    js.src = "../../hero.js";
+    js.onload = () => { window.ILLO.show(window.ILLO.FINAL); window.ready = true; };
+    document.body.appendChild(js);
+})();
+</script>
+</body>
+</html>

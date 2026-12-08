@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp Eject — pull comps into their own After Effects project</title>
+<link rel="icon" href="images/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<meta name="description" content="Comp Eject is a free After Effects plugin: select comps, choose File > Comp Eject…, and get a new project with only those comps, plus copies of every file they use.">
+<meta name="theme-color" content="#1E2024">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tlatvys-ac.github.io/comp-eject-app/">
+<meta property="og:title" content="Comp Eject — pull comps into their own After Effects project">
+<meta property="og:description" content="A free After Effects plugin: select comps, choose File > Comp Eject…, and get a new project with only those comps, plus copies of every file they use.">
+<meta property="og:image" content="https://tlatvys-ac.github.io/comp-eject-app/images/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Comp Eject logo, an eject symbol inside a frame's corner marks, above an illustration: two comps selected in a project list become a Product Launch folder holding Product Launch.aep and an Assets folder of copied files">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Comp Eject — pull comps into their own After Effects project">
+<meta name="twitter:description" content="A free After Effects plugin: select comps, choose File > Comp Eject…, and get a new project with only those comps, plus copies of every file they use.">
+<meta name="twitter:image" content="https://tlatvys-ac.github.io/comp-eject-app/images/og.jpg">
+<style>
+    :root {
+        --bg: #1E2024;
+        --surface: #2A2D33;
+        --border: #3E424A;
+        --text: #DDD;
+        --text-strong: #FFF;
+        --muted: #9BA1AA;
+        /* the logo: a coral eject mark inside peach frame corners */
+        --accent: #FF8A5B;
+        --accent-hover: #FFA37D;
+        --accent-rgb: 255, 138, 91;
+        --peach: #FFC9B0;
+        --on-accent: #1A0F0A;
+    }
+    * { box-sizing: border-box; }
+    html { overflow-x: clip; }
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+        max-width: 660px;
+        margin: 0 auto;
+        padding: 64px 24px 48px;
+    }
+    a { color: var(--accent); text-underline-offset: 2px; }
+    a:hover { color: var(--accent-hover); }
+    :focus-visible {
+        outline: 2px solid var(--text-strong);
+        outline-offset: 3px;
+        border-radius: 4px;
+    }
+    h1, h2, h3, .tagline, figcaption { text-wrap: balance; }
+    code { font: 0.9em ui-monospace, "SF Mono", Menlo, monospace; }
+
+    /* ---------------------------------------------------------- hero */
+    .hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    .mark { width: 96px; height: 96px; }
+    h1 {
+        margin: 18px -0.3em 0 0;   /* cancel the trailing letter-spacing so it centers */
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.3em;
+        line-height: 1.2;
+        color: var(--text-strong);
+    }
+    @media (max-width: 480px) {
+        .mark { width: 80px; height: 80px; }
+        h1 { font-size: 22px; letter-spacing: 0.24em; margin-right: -0.24em; }
+    }
+    .tagline {
+        margin: 12px 0 0;
+        color: #B4B9C1;
+        font-size: 18px;
+        max-width: 460px;
+    }
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 28px;
+    }
+    .btn {
+        display: inline-block;
+        min-width: 296px;
+        text-align: center;
+        background: var(--accent);
+        border-radius: 8px;
+        color: var(--on-accent);
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.4;
+        padding: 12px 24px;
+        text-decoration: none;
+        box-shadow: 0 6px 24px rgba(var(--accent-rgb), 0.22);
+        transition: background-color 120ms, box-shadow 120ms, transform 120ms;
+        white-space: nowrap;
+    }
+    .btn:hover {
+        background: var(--accent-hover);
+        color: var(--on-accent);
+        box-shadow: 0 8px 32px rgba(var(--accent-rgb), 0.35);
+        transform: translateY(-1px);
+    }
+    .btn:active { transform: none; box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.22); }
+    /* the other platform's button: outlined, so the visitor's own stands out */
+    .btn.btn-secondary {
+        background: transparent;
+        color: var(--text-strong);
+        box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .btn.btn-secondary:hover {
+        background: rgba(var(--accent-rgb), 0.12);
+        color: var(--text-strong);
+        box-shadow: inset 0 0 0 1px var(--accent-hover);
+    }
+    .btn.btn-secondary small { color: var(--muted); }
+    .btn small {
+        display: block;
+        font-weight: 500;
+        font-size: 12px;
+        color: rgba(26, 15, 10, 0.78);
+    }
+    .hero-notes {
+        margin: 16px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    /* ------------------------------------------------------ sections */
+    section { margin-top: 72px; }
+    h2.divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 24px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+    }
+    h2.divider::before, h2.divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+    }
+    h3 {
+        margin: 32px 0 8px;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.4;
+        color: var(--text-strong);
+    }
+    p { margin: 0 0 12px; }
+    .lead { font-size: 17px; }
+    .fine { color: var(--muted); font-size: 14px; }
+    strong { color: var(--text-strong); }
+
+    /* ------------------------------------------------------- gallery */
+    /* Screenshots break out of the text column. */
+    .gallery {
+        width: min(1080px, calc(100vw - 48px));
+        margin-left: 50%;
+        transform: translateX(-50%);
+    }
+    .gallery h3 {
+        margin: 40px 0 14px;
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        text-align: center;
+    }
+    .gallery h3:first-child { margin-top: 0; }
+    .shots {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+    .shots.three { grid-template-columns: repeat(3, 1fr); }
+    .shots figure { margin: 0; }
+    .shot {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        overflow: hidden;
+        cursor: zoom-in;
+        transition: border-color 120ms;
+    }
+    .shot:hover { border-color: var(--accent); }
+    .shot:focus-visible { border-radius: 10px; }
+    .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .shots figcaption {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--muted);
+        text-align: center;
+    }
+    .shots figcaption strong { font-weight: 600; }
+
+    /* ------------------------------------------------------ features */
+    .features {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .features li {
+        padding: 16px 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-size: 15px;
+        line-height: 1.5;
+    }
+    .features li strong {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 16px;
+    }
+
+    /* the folder it writes */
+    .tree {
+        margin: 20px 0 0;
+        padding: 12px 18px;
+        background: #17191C;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        list-style: none;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    .tree li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; padding: 3px 0; }
+    .tree .t2 { padding-left: 24px; }
+    .tree code { flex: 0 0 104px; font-size: 13px; color: var(--text-strong); }
+    .tree .note { color: var(--muted); }
+
+    /* --------------------------------------------------------- setup */
+    .steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+    }
+    .steps li {
+        position: relative;
+        margin-bottom: 16px;
+        padding-left: 44px;
+        counter-increment: step;
+    }
+    .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 28px;
+        text-align: center;
+    }
+
+    .callout {
+        margin: 28px 0 0;
+        padding: 16px 20px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+        border-radius: 8px;
+        scroll-margin-top: 24px;
+    }
+    .callout h3 { margin: 0 0 6px; font-size: 16px; }
+    .callout p { margin: 0 0 8px; font-size: 15px; }
+    .callout p:last-child { margin-bottom: 0; }
+
+    details {
+        margin-top: 16px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+    summary {
+        padding: 14px 20px;
+        font-weight: 600;
+        color: var(--text-strong);
+        cursor: pointer;
+        list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin: 0 12px 2px 0;
+        border-right: 2px solid var(--muted);
+        border-bottom: 2px solid var(--muted);
+        transform: rotate(-45deg);
+        transition: transform 120ms;
+    }
+    details[open] summary::before { transform: rotate(45deg); }
+    .details-body { padding: 0 20px 18px; }
+    .details-body h3 { margin: 12px 0 6px; font-size: 16px; }
+    .details-body h3 ~ h3 { margin-top: 24px; }
+
+    .path {
+        display: flex;
+        align-items: stretch;
+        margin: 8px 0 12px;
+        background: #17191C;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+    }
+    .path code {
+        flex: 1;
+        min-width: 0;
+        padding: 9px 12px;
+        overflow-x: auto;
+        white-space: nowrap;
+        font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+        color: var(--text);
+    }
+    .copy {
+        flex: none;
+        padding: 0 14px;
+        border: 0;
+        border-left: 1px solid var(--border);
+        border-radius: 0 6px 6px 0;
+        background: transparent;
+        color: var(--accent);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .copy:hover { background: var(--surface); }
+
+    /* ------------------------------------------------------ lightbox */
+    .lightbox {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(10, 11, 13, 0.92);
+        z-index: 100;
+        cursor: zoom-out;
+        padding: 24px;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img {
+        max-width: 96vw;
+        max-height: 92vh;
+        width: auto;
+        height: auto;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+    }
+    .lightbox-close {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--text-strong);
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    /* ---------------------------------------------- hero illustration */
+    /* Breaks out of the text column, like the gallery. An illustration
+       drawn in HTML, not a screenshot of After Effects. */
+    .hero-media {
+        position: relative;
+        flex: none;
+        width: min(756px, calc(100vw - 48px));
+        margin-top: 44px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: #141518;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+        text-align: left;
+    }
+    .illo {
+        display: grid;
+        grid-template-columns: 1fr 96px 1fr;
+        align-items: stretch;
+        padding: 24px;
+        background:
+            radial-gradient(ellipse 60% 70% at 78% 40%, rgba(var(--accent-rgb), 0.07), transparent 70%),
+            #141518;
+        font-size: 13px;
+        line-height: 1.3;
+        color: var(--text);
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .ic { flex: none; width: 15px; height: 15px; margin-right: 8px; }
+    .card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: #1D1F23;
+        border: 1px solid #34373E;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .card-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-bottom: 1px solid #34373E;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+    .card-head .ic { margin: 0; }
+    .rows { margin: 0; padding: 6px 0; list-style: none; }
+    .row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        height: 26px;
+        padding: 0 12px;
+        white-space: nowrap;
+    }
+    .row .name { overflow: hidden; text-overflow: ellipsis; }
+    .row .sub { color: var(--muted); }
+    .in2 { padding-left: 32px; }
+    .in3 { padding-left: 52px; }
+    .tag {
+        margin-left: auto;
+        padding: 1px 7px;
+        border-radius: 4px;
+        background: rgba(var(--accent-rgb), 0.14);
+        color: var(--peach);
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .tag + .tag { margin-left: 6px; }
+
+    /* the animation: frame(t) in hero.js sets each --key from 0 to 1 */
+    [data-in] { opacity: var(--in, 1); transform: translateY(calc((1 - var(--in, 1)) * 5px)); }
+    [data-dim] { opacity: calc(1 - 0.62 * var(--dim, 1)); }
+    [data-gone] { opacity: calc(1 - var(--gone, 1)); }
+    .row[data-sel] {
+        background: rgba(var(--accent-rgb), calc(0.2 * var(--sel, 1)));
+        box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), var(--sel, 1));
+    }
+    .row[data-sel] .name { color: rgba(255, 255, 255, calc(0.87 + 0.13 * var(--sel, 1))); }
+    .row[data-use] .tag, .row[data-use] .dot { opacity: var(--use, 1); }
+    .dot {
+        width: 7px;
+        height: 7px;
+        margin-left: auto;
+        border-radius: 50%;
+        background: var(--accent);
+        flex: none;
+    }
+    .proj .rows { flex: 1; }
+
+    .flow {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 0 10px;
+    }
+    .menu-chip {
+        padding: 8px 10px;
+        border: 1px solid #44474F;
+        border-radius: 8px;
+        background: rgba(var(--accent-rgb), var(--press, 1));
+        color: var(--text);
+        font-size: 12px;
+        line-height: 1.35;
+        text-align: center;
+        white-space: nowrap;
+        box-shadow: 0 0 0 calc(4px * var(--press, 1)) rgba(var(--accent-rgb), 0.18);
+    }
+    .menu-chip b { display: block; color: var(--text-strong); font-weight: 700; }
+    /* pressed: the text turns from light to the dark on-accent ink */
+    .menu-chip[data-press], .menu-chip[data-press] b { color: color-mix(in srgb, var(--on-accent) calc(var(--press, 1) * 100%), #E6E6E6); }
+    .menu-chip .via { opacity: 0.8; }
+    .arrow { width: 84px; height: 16px; clip-path: inset(0 calc((1 - var(--draw, 1)) * 100%) 0 0); }
+    .arrow svg { display: block; width: 100%; height: 100%; }
+    .arrow .arrow-v { display: none; }
+
+    .out { position: relative; }
+    .out .empty {
+        position: absolute;
+        inset: 38px 0 0;
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        padding: 0 24px;
+    }
+    .out .rows { flex: 1; }
+    .summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 10px 10px 12px;
+        border-top: 1px solid #34373E;
+        font-size: 12px;
+    }
+    .summary span {
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: #2A2D33;
+        color: var(--text);
+        white-space: nowrap;
+    }
+    .summary .ok { background: rgba(var(--accent-rgb), 0.16); color: var(--peach); font-weight: 600; }
+
+    /* under the arrow, in the gap between the two cards */
+    .illo-toggle {
+        position: absolute;
+        left: 50%;
+        bottom: 34px;
+        margin-left: -18px;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        background: rgba(20, 22, 26, 0.7);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        color: #FFF;
+        cursor: pointer;
+        opacity: 0.75;
+        transition: opacity 120ms;
+    }
+    .illo-toggle:hover, .illo-toggle:focus-visible { opacity: 1; }
+    .illo-toggle:focus-visible { border-radius: 50%; }
+    .illo-toggle svg { width: 14px; height: 14px; fill: currentColor; }
+    .illo-toggle .icon-play, .illo-toggle.paused .icon-pause { display: none; }
+    .illo-toggle.paused .icon-play { display: block; }
+    .illo-note {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+    }
+
+    @media (max-width: 620px) {
+        .illo { grid-template-columns: 1fr; padding: 16px 16px 64px; }
+        .illo-toggle { bottom: 14px; }
+        .flow { flex-direction: row; padding: 14px 0; }
+        .arrow { width: 16px; height: 40px; clip-path: inset(0 0 calc((1 - var(--draw, 1)) * 100%) 0); }
+        .arrow .arrow-h { display: none; }
+        .arrow .arrow-v { display: block; }
+        .out .rows { min-height: 0; }
+    }
+
+    /* -------------------------------------------------------- footer */
+    footer {
+        margin-top: 88px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+    }
+    footer p { margin: 0 0 6px; }
+    footer a { text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .sep { margin: 0 6px; opacity: 0.5; }
+
+    @media (max-width: 620px) {
+        .wrap { padding-top: 48px; }
+        .shots, .shots.three, .features { grid-template-columns: 1fr; }
+        section { margin-top: 56px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <header class="hero">
+        <img class="mark" src="images/logo.svg" alt="" width="96" height="96">
+        <h1>COMP EJECT</h1>
+        <p class="tagline">Pull comps out of a big After Effects project into a clean new one, with copies of every file they&nbsp;use</p>
+        <div class="buttons" id="buttons">
+            <a class="btn" id="dl-mac" href="https://github.com/tlatvys-ac/comp-eject-app/releases/latest/download/CompEject-0.1.3-mac.pkg">
+                Download for macOS
+                <small>Installer (.pkg) · Apple Silicon &amp; Intel · free</small>
+            </a>
+            <a class="btn btn-secondary" id="dl-win" href="https://github.com/tlatvys-ac/comp-eject-app/releases/latest/download/CompEject-0.1.3-win-setup.exe">
+                Download for Windows
+                <small>Installer (.exe) · 64-bit · free</small>
+            </a>
+        </div>
+        <p class="hero-notes">
+            Not signed yet: your system will ask you to approve the installer.
+            <a href="#unsigned">How to open it</a><br>
+            Download not starting? Get it from the
+            <a href="https://github.com/tlatvys-ac/comp-eject-app/releases/latest">latest release</a>.
+        </p>
+
+        <div class="hero-media">
+            <div class="illo" id="illo" role="img" aria-label="Illustration: in a project list, the comps Product Launch and Launch Teaser are selected and File, Comp Eject is chosen. The nested comp Lower Third, the comp Title Card used in an expression, and the footage they use light up, while Old Draft and unused_broll.mov stay behind. A new Product Launch folder fills in with Product Launch.aep and an Assets folder of copied files: hero_shot.mov, a city_timelapse subfolder of 240 frames, logo.ai, texture.png, texture_2.png and music_bed.wav. A summary reads 245 files copied, 0 missing, 2 fonts used.">
+                <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+                    <symbol id="i-comp" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="2" fill="none" stroke="#B7A6F5" stroke-width="1.4"/><path d="M4.5 3v10M11.5 3v10" stroke="#B7A6F5" stroke-width="1.2"/></symbol>
+                    <symbol id="i-video" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="2" fill="none" stroke="#7FB8E6" stroke-width="1.4"/><path d="M6.5 5.8v4.4L10.2 8z" fill="#7FB8E6"/></symbol>
+                    <symbol id="i-image" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="2" fill="none" stroke="#8CCB9B" stroke-width="1.4"/><path d="M3.5 11.5 6.5 8l2 2.2L10 8.8l2.5 2.7z" fill="#8CCB9B"/></symbol>
+                    <symbol id="i-seq" viewBox="0 0 16 16"><rect x="3.5" y="1.5" width="11" height="9" rx="1.6" fill="none" stroke="#8CCB9B" stroke-width="1.2" opacity=".55"/><rect x="1.5" y="4.5" width="11" height="9" rx="1.6" fill="#1D1F23" stroke="#8CCB9B" stroke-width="1.4"/></symbol>
+                    <symbol id="i-audio" viewBox="0 0 16 16"><path d="M2.5 8h1.6M5.5 5v6M8 3v10M10.5 5.5v5M13 7v2" stroke="#E6C27F" stroke-width="1.5" stroke-linecap="round"/></symbol>
+                    <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.5 4.5a1.5 1.5 0 0 1 1.5-1.5h3.2l1.6 1.6H13a1.5 1.5 0 0 1 1.5 1.5v5.9a1.5 1.5 0 0 1-1.5 1.5H3a1.5 1.5 0 0 1-1.5-1.5z" fill="#4A6E9A"/></symbol>
+                    <symbol id="i-project" viewBox="0 0 16 16"><rect x="2" y="1.5" width="12" height="13" rx="2.2" fill="#FF8A5B"/><path d="M5 10.5 8 5l3 5.5M6.2 8.6h3.6" fill="none" stroke="#1A0F0A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+                </svg>
+                <div class="card proj" aria-hidden="true">
+                    <div class="card-head">Your project</div>
+                    <ul class="rows">
+                        <li class="row" data-sel="0.5"><svg class="ic"><use href="#i-comp"/></svg><span class="name">Product Launch</span></li>
+                        <li class="row" data-sel="1.0"><svg class="ic"><use href="#i-comp"/></svg><span class="name">Launch Teaser</span></li>
+                        <li class="row" data-use="2.55"><svg class="ic"><use href="#i-comp"/></svg><span class="name">Lower Third</span><span class="tag">nested</span></li>
+                        <li class="row" data-use="2.7"><svg class="ic"><use href="#i-comp"/></svg><span class="name">Title Card</span><span class="tag">expression</span></li>
+                        <li class="row" data-dim="2.6"><svg class="ic"><use href="#i-comp"/></svg><span class="name">Old Draft</span></li>
+                        <li class="row" data-use="2.85"><svg class="ic"><use href="#i-video"/></svg><span class="name">hero_shot.mov</span><span class="dot"></span></li>
+                        <li class="row" data-use="2.95"><svg class="ic"><use href="#i-seq"/></svg><span class="name">city_timelapse_[0001-0240].png</span><span class="dot"></span></li>
+                        <li class="row" data-use="3.05"><svg class="ic"><use href="#i-image"/></svg><span class="name">logo.ai</span><span class="dot"></span></li>
+                        <li class="row" data-use="3.15"><svg class="ic"><use href="#i-image"/></svg><span class="name">texture.png <span class="sub">· Backgrounds</span></span><span class="dot"></span></li>
+                        <li class="row" data-use="3.25"><svg class="ic"><use href="#i-image"/></svg><span class="name">texture.png <span class="sub">· Overlays</span></span><span class="dot"></span></li>
+                        <li class="row" data-use="3.35"><svg class="ic"><use href="#i-audio"/></svg><span class="name">music_bed.wav</span><span class="dot"></span></li>
+                        <li class="row" data-dim="2.75"><svg class="ic"><use href="#i-video"/></svg><span class="name">unused_broll.mov</span></li>
+                    </ul>
+                </div>
+
+                <div class="flow" aria-hidden="true">
+                    <div class="menu-chip" data-in="1.5" data-press="2.15"><span class="via">File&nbsp;›</span><b>Comp&nbsp;Eject…</b></div>
+                    <div class="arrow" data-draw="2.5"><svg class="arrow-h" viewBox="0 0 84 16"><path d="M2 8h74M70 2.5 77.5 8 70 13.5" fill="none" stroke="#FF8A5B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="arrow-v" viewBox="0 0 16 40"><path d="M8 2v32M2.5 28 8 35.5l5.5-7.5" fill="none" stroke="#FF8A5B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                </div>
+
+                <div class="card out" aria-hidden="true">
+                    <div class="card-head"><svg class="ic" data-in="3.4"><use href="#i-folder"/></svg><span data-in="3.4">Product Launch</span></div>
+                    <div class="empty" data-gone="3.3">The new project folder appears here</div>
+                    <ul class="rows">
+                        <li class="row" data-in="3.7"><svg class="ic"><use href="#i-project"/></svg><span class="name">Product Launch.aep</span><span class="tag">only what’s needed</span></li>
+                        <li class="row" data-in="4.0"><svg class="ic"><use href="#i-folder"/></svg><span class="name">Assets</span></li>
+                        <li class="row in2" data-in="4.3"><svg class="ic"><use href="#i-video"/></svg><span class="name">hero_shot.mov</span></li>
+                        <li class="row in2" data-in="4.6"><svg class="ic"><use href="#i-folder"/></svg><span class="name">city_timelapse</span><span class="tag">240 frames</span></li>
+                        <li class="row in2" data-in="4.9"><svg class="ic"><use href="#i-image"/></svg><span class="name">logo.ai</span></li>
+                        <li class="row in2" data-in="5.2"><svg class="ic"><use href="#i-image"/></svg><span class="name">texture.png</span></li>
+                        <li class="row in2" data-in="5.5"><svg class="ic"><use href="#i-image"/></svg><span class="name">texture_2.png</span><span class="tag">same name</span></li>
+                        <li class="row in2" data-in="5.8"><svg class="ic"><use href="#i-audio"/></svg><span class="name">music_bed.wav</span></li>
+                    </ul>
+                    <div class="summary" data-in="6.4"><span class="ok">245 files copied</span><span>0 missing</span><span>2 fonts used</span></div>
+                </div>
+            </div>
+            <button class="illo-toggle" id="illo-toggle" type="button" aria-label="Pause animation">
+                <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
+                <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.4-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7z"/></svg>
+            </button>
+        </div>
+        <p class="illo-note">An illustration of what Comp Eject does. Screenshots are coming soon.</p>
+    </header>
+
+    <main>
+    <section>
+        <h2 class="divider">About</h2>
+        <p class="lead">Comp Eject pulls comps out of a big project into a
+        clean new one. Select one or more comps in the Project panel, choose
+        <strong>File&nbsp;›&nbsp;Comp&nbsp;Eject…</strong>, name the project
+        and pick a destination. You get a folder with a new project holding
+        only those comps and everything they depend on, plus copies of every
+        file they use.</p>
+        <p>Your original project and media are never changed: files are
+        copied, never moved. On the same drive, the Mac version uses instant
+        APFS clones.</p>
+        <ul class="tree" aria-label="The folder Comp Eject writes">
+            <li><code>&lt;Name&gt;/</code></li>
+            <li class="t2"><code>&lt;Name&gt;.aep</code><span class="note">only those comps and what they depend on</span></li>
+            <li class="t2"><code>Assets/</code><span class="note">copies of every external file; the new project links here</span></li>
+        </ul>
+    </section>
+
+    <!--
+    GALLERY: waiting on real screenshots of Comp Eject in After Effects.
+    To turn it on, drop the lossless PNGs into /tmp/comp-eject-shots/final/
+    (file-menu.png, dialog.png, summary.png), run tools/shots/encode.sh, set
+    each <img>'s width/height to the real pixel size, write the alt text, and
+    remove this comment's opening and closing markers. Use generic sample
+    projects and file names in the screenshots, not real client work.
+
+    <section>
+        <h2 class="divider">What it looks like</h2>
+        <div class="gallery">
+            <div class="shots three">
+                <figure>
+                    <button class="shot" type="button" aria-haspopup="dialog">
+                        <picture>
+                            <source type="image/avif" srcset="images/file-menu.avif">
+                            <img src="images/file-menu.png" width="WIDTH" height="HEIGHT" loading="lazy" decoding="async" alt="DESCRIBE: the File menu with Comp Eject… under …">
+                        </picture>
+                    </button>
+                    <figcaption><strong>File › Comp Eject…</strong> — select comps in the Project panel, then pick it from the File menu</figcaption>
+                </figure>
+                <figure>
+                    <button class="shot" type="button" aria-haspopup="dialog">
+                        <picture>
+                            <source type="image/avif" srcset="images/dialog.avif">
+                            <img src="images/dialog.png" width="WIDTH" height="HEIGHT" loading="lazy" decoding="async" alt="DESCRIBE: the Comp Eject dialog with the name, destination and options">
+                        </picture>
+                    </button>
+                    <figcaption><strong>The dialog</strong> — name the project, pick a destination and choose your options</figcaption>
+                </figure>
+                <figure>
+                    <button class="shot" type="button" aria-haspopup="dialog">
+                        <picture>
+                            <source type="image/avif" srcset="images/summary.avif">
+                            <img src="images/summary.png" width="WIDTH" height="HEIGHT" loading="lazy" decoding="async" alt="DESCRIBE: the summary listing files copied, missing footage and fonts">
+                        </picture>
+                    </button>
+                    <figcaption><strong>The summary</strong> — files copied, missing footage, fonts used and anything it couldn’t follow</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+    -->
+
+    <section>
+        <h2 class="divider">Features</h2>
+        <ul class="features">
+            <li><strong>Only what the comps need</strong>The new project holds the comps you selected and everything they depend on. The rest of the project stays behind</li>
+            <li><strong>Every file, copied</strong>Each external file they use is copied into Assets, and the new project links to those copies</li>
+            <li><strong>Your original stays put</strong>Files are copied, never moved, and the original project isn’t changed. On the same drive, the Mac version uses instant APFS clones</li>
+            <li><strong>Nested comps and expressions</strong>Follows nested comps, plus comps and footage your expressions reference with <code>comp("…")</code> and <code>footage("…")</code></li>
+            <li><strong>Image sequences</strong>Each sequence is copied into its own subfolder in Assets</li>
+            <li><strong>Proxies, if you want them</strong>Turn on <em>Include proxies</em> to copy them along with the footage</li>
+            <li><strong>No name clashes</strong>Same-named files from different folders get <code>_2</code> suffixes, so each one keeps its own copy</li>
+            <li><strong>One project, or one per comp</strong>Put all the selected comps in one project, or give each comp a project of its own</li>
+            <li><strong>Your call when it’s done</strong>Return to the original project or open the new one, and reveal the result in Finder or Explorer</li>
+            <li><strong>A summary at the end</strong>Files copied, missing footage, fonts used (fonts aren’t copied) and any expression references it couldn’t follow</li>
+            <li><strong>A menu command, not a panel</strong>A native plugin: no window to dock, and no need to turn on “Allow Scripts to Write Files”</li>
+            <li><strong>Mac and Windows</strong>macOS on Apple Silicon or Intel and 64-bit Windows, for After Effects 2026 and 2027</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2 class="divider">Setup</h2>
+        <ol class="steps">
+            <li><strong>Quit After Effects.</strong> Close it before you
+                install.</li>
+            <li><strong>Install.</strong> Run the installer. It asks for
+                administrator permission, since After Effects plug-ins live
+                in a shared folder.</li>
+            <li><strong>Start After Effects.</strong> Comp Eject adds a
+                command to the File menu. It's not a panel, so you won't find
+                it under <em>Window&nbsp;→&nbsp;Extensions</em>.</li>
+            <li><strong>Select your comps.</strong> Select one or more comps
+                in the Project panel and choose
+                <em>File&nbsp;→&nbsp;Comp&nbsp;Eject…</em> (it's greyed out
+                until a comp is selected).</li>
+            <li><strong>Name it and eject.</strong> Name the new project, pick
+                a destination, set your options and click <em>Eject</em>. A
+                summary shows what was copied and anything worth a look.</li>
+        </ol>
+
+        <div class="callout" id="unsigned">
+            <h3>If the installer won't open</h3>
+            <p>The installers aren't signed yet.</p>
+            <p><strong>macOS:</strong> right-click the installer and choose
+            <em>Open</em>. On macOS 15 and later, open <em>System
+            Settings → Privacy &amp; Security</em> instead and click
+            <em>Open Anyway</em>.</p>
+            <p><strong>Windows:</strong> if SmartScreen says it protected
+            your PC, click <em>More info</em>, then <em>Run anyway</em>.</p>
+        </div>
+
+        <details>
+            <summary>Install paths and uninstalling</summary>
+            <div class="details-body">
+                <h3>macOS</h3>
+                <p class="fine">Comp Eject installs here. To uninstall, quit
+                After Effects and delete this folder.</p>
+                <div class="path">
+                    <code id="install-path-mac">/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/CompEject</code>
+                    <button class="copy" type="button" data-copy="install-path-mac">Copy</button>
+                </div>
+                <p class="fine">The plugin itself is
+                <code>CompEject.plugin</code> inside it.</p>
+                <h3>Windows</h3>
+                <p class="fine">Comp Eject installs <code>CompEject.aex</code>
+                here. To uninstall, use <em>Settings → Apps</em> (Apps &amp;
+                Features).</p>
+                <div class="path">
+                    <code id="install-path-win">C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore\CompEject</code>
+                    <button class="copy" type="button" data-copy="install-path-win">Copy</button>
+                </div>
+                <p class="fine">Quit After Effects before installing or
+                uninstalling, and restart it afterwards.</p>
+            </div>
+        </details>
+    </section>
+
+    <section>
+        <h2 class="divider">Requirements</h2>
+        <p class="fine">After Effects 2026 or 2027 on macOS (Apple Silicon
+        or Intel) or 64-bit Windows. The Mac version is already in use on
+        real projects. The Windows version is brand new, so if you try it,
+        Thomas would love to hear how it goes.</p>
+    </section>
+    </main>
+
+    <footer>
+        <p>Comp Eject <span id="version">v0.1.3</span><span class="sep">·</span><wbr><a href="https://github.com/tlatvys-ac/comp-eject-app/releases">Release notes</a><span class="sep">·</span><wbr>Made&nbsp;by&nbsp;Thomas&nbsp;Latvys</p>
+        <p>More tools:
+            <a href="https://tlatvys-ac.github.io/fluidlab-app/">FluidLab</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/refractlab-app/">RefractLab</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/anchor-buddy-app/">Anchor&nbsp;Buddy</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/transporter-app/">Transporter</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/aedoom-app/">AEDoom</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/motionref-app/">MotionRef</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/meld-app/">Meld</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/gradientlab-app/">GradientLab</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/cursor-time-app/">Cursor&nbsp;Time</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/speedrun-app/">Speedrun</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/null-array-app/">Null&nbsp;Array</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/slots-app/">Slots</a><span class="sep">·</span><wbr><a href="https://tlatvys-ac.github.io/duplicate-pro-app/">Duplicate&nbsp;Pro</a>
+        </p>
+    </footer>
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" hidden>
+    <img id="lightbox-img" src="" alt="">
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close preview">×</button>
+</div>
+
+<script src="hero.js"></script>
+<script>
+// Click (or Enter/Space on) a screenshot to preview it at full size; click
+// anywhere, press Escape, or use the close button to close. Focus moves
+// into the preview and back to the screenshot that opened it. (Ready for the
+// gallery; nothing to open until the screenshots are in.)
+(() => {
+    const box = document.getElementById("lightbox");
+    const big = document.getElementById("lightbox-img");
+    const closeBtn = document.getElementById("lightbox-close");
+    let opener = null;
+    const open = (btn) => {
+        const img = btn.querySelector("img");
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt;
+        opener = btn;
+        box.hidden = false;
+        document.body.style.overflow = "hidden";
+        closeBtn.focus();
+    };
+    const close = () => {
+        if (box.hidden) return;
+        box.hidden = true;
+        document.body.style.overflow = "";
+        if (opener) opener.focus();
+    };
+    document.querySelectorAll(".shot").forEach((btn) => btn.addEventListener("click", () => open(btn)));
+    box.addEventListener("click", close);
+    document.addEventListener("keydown", (e) => {
+        if (box.hidden) return;
+        if (e.key === "Escape") close();
+        if (e.key === "Tab") { e.preventDefault(); closeBtn.focus(); }
+    });
+})();
+
+// Copy an install path.
+document.querySelectorAll(".copy").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const text = document.getElementById(btn.dataset.copy).textContent;
+        const done = () => {
+            btn.textContent = "Copied";
+            setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+        };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => {});
+    });
+});
+
+// Windows visitors get the Windows button first and highlighted.
+if (/Windows/i.test(navigator.userAgent)) {
+    const mac = document.getElementById("dl-mac"), win = document.getElementById("dl-win");
+    win.classList.remove("btn-secondary");
+    mac.classList.add("btn-secondary");
+    win.parentNode.insertBefore(win, mac);
+}
+
+// Keep the version and download links pointing at the latest release
+// automatically; the hardcoded values above are the fallback if this
+// fetch fails.
+fetch("https://api.github.com/repos/tlatvys-ac/comp-eject-app/releases/latest")
+    .then((r) => r.json())
+    .then((rel) => {
+        const v = (rel.tag_name || "").replace(/^v/, "");
+        if (v) document.getElementById("version").textContent = "v" + v;
+        const assets = rel.assets || [];
+        const mac = assets.find((a) => /mac\.pkg$/.test(a.name));
+        const win = assets.find((a) => /win-setup\.exe$/.test(a.name));
+        if (mac) document.getElementById("dl-mac").href = mac.browser_download_url;
+        if (win) document.getElementById("dl-win").href = win.browser_download_url;
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>

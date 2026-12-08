@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<!-- icon.html?src=../../images/favicon.svg&bg=%231E2024&pad=0 : one SVG filling the viewport -->
+<meta charset="UTF-8">
+<style>html, body { margin: 0; height: 100%; background: transparent; } body { display: grid; place-items: center; } img { width: calc(100vw - 2 * var(--pad)); height: calc(100vh - 2 * var(--pad)); }</style>
+<img id="i" alt="">
+<script>
+const q = new URLSearchParams(location.search);
+document.getElementById("i").src = q.get("src");
+document.body.style.setProperty("--pad", (q.get("pad") || 0) + "px");
+if (q.get("bg")) document.documentElement.style.background = q.get("bg");
+</script>
